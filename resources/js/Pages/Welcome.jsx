@@ -629,7 +629,8 @@ export default function Welcome({ auth, featuredProducts = [], offerProducts = [
                                             aria-label="Categorías de chispas frías"
                                         >
                                             {CATEGORY_SHORTCUTS.map((category) => {
-                                                const image = categoryShortcutImages?.[category.slug];
+                                                // Arte propio de cada formato (public/images/categorias/<slug>.webp).
+                                                const image = `/images/categorias/${category.slug}.webp`;
                                                 return (
                                                     <Link
                                                         key={category.slug}
@@ -640,16 +641,12 @@ export default function Welcome({ auth, featuredProducts = [], offerProducts = [
                                                                 : 'min-h-[120px] sm:min-h-[140px]'
                                                         }`}
                                                     >
-                                                        {image ? (
-                                                            <img
-                                                                src={image}
-                                                                alt=""
-                                                                loading="lazy"
-                                                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                            />
-                                                        ) : (
-                                                            <div className="absolute inset-0 bg-navy-700" aria-hidden="true" />
-                                                        )}
+                                                        <img
+                                                            src={image}
+                                                            alt=""
+                                                            loading="lazy"
+                                                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                        />
                                                         <div className="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-navy-900/25 to-transparent" aria-hidden="true" />
                                                         <div className="relative z-10 flex w-full items-center justify-between gap-2 p-4 sm:p-5">
                                                             <span className={`font-bold text-white ${category.featured ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'}`}>
