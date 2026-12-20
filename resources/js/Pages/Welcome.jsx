@@ -101,9 +101,11 @@ const CATEGORY_SHORTCUTS = [
     { label: '3x30', slug: '3x30', kicker: 'Formato', glow: GLOW_HIELO },
     { label: '4x30', slug: '4x30', kicker: 'Formato', glow: GLOW_HIELO },
     { label: '5x1', slug: '5x1', kicker: 'Formato', glow: GLOW_HIELO },
-    // Acceso directo a Pirotecnia desde este mismo selector (antes solo estaba
-    // "equipamiento" del lado derecho; ver EQUIPAMIENTO_SLUG más abajo).
-    { label: 'Pirotecnia', slug: 'pirotecnia', wide: true, kicker: 'Categoría', glow: GLOW_CALIDO },
+    // Acceso directo a Fuegos artificiales desde este mismo selector (antes solo
+    // estaba "equipamiento" del lado derecho; ver EQUIPAMIENTO_SLUG más abajo).
+    // El filtro por categoría padre incluye sus subcategorías (9, 16 y 32 disparos).
+    // Si en el admin se renombra la categoría o cambia su slug, hay que actualizarlo acá.
+    { label: 'Fuegos artificiales', slug: 'fuegos-artificiales', wide: true, kicker: 'Categoría', glow: GLOW_CALIDO },
 ];
 
 // Categoría real de "equipamiento" en el catálogo (seeder: nombre "Maquinaria",
