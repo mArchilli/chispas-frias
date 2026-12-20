@@ -58,9 +58,14 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // ATTR_EMULATE_PREPARES: en el hosting compartido de DonWeb MySQL tira
+            // "SQLSTATE[HY000] 1615 Prepared statement needs to be re-prepared" de forma
+            // intermitente con sentencias preparadas del servidor. Con prepares emulados
+            // Laravel las arma en PHP y el error no aparece. Se suma con `+` después del
+            // array_filter para que este no lo descarte.
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_SSL_CA : \PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            ]) + [\PDO::ATTR_EMULATE_PREPARES => true] : [],
         ],
 
         'mariadb' => [

@@ -22,7 +22,12 @@ class InyeccionSqlTest extends TestCase
         // CASE WHEN ... con una constante de la clase (Product::sqlDisponible()) y un slug fijo: sin datos del request.
         'routes/web.php' => 1,
         'app/Models/Product.php' => 2,
-        'app/Http/Controllers/ProductController.php' => 1,
+        // ProductController (3):
+        //  1. orderByRaw('CASE WHEN '.Product::sqlDisponible().' ...'): texto fijo de la clase, sin entrada del usuario.
+        //  2. whereRaw('1 = 0') en restringirPorBusqueda(): constante, para una búsqueda sin resultados.
+        //  3. orderByRaw("CASE{$casos} ELSE 99 END") en ordenarPorRelevancia(): $casos se arma solo con ids y niveles
+        //     pasados por intval/(int); el texto buscado nunca entra en la consulta.
+        'app/Http/Controllers/ProductController.php' => 3,
         // SUM / COUNT sobre columnas fijas.
         'app/Http/Controllers/Admin/OrderController.php' => 2,
         'app/Services/ResumenDePedidos.php' => 2,
