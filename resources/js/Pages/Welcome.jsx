@@ -90,15 +90,20 @@ const HERO_SLIDES = [
     },
 ];
 
+// Cada tile se dibuja solo con CSS (degradé + destellos), sin fotos: `kicker` es el rótulo chico de
+// arriba y `glow` el color del resplandor de la esquina.
+const GLOW_HIELO = 'rgba(56, 189, 248, 0.45)';
+const GLOW_CALIDO = 'rgba(251, 191, 36, 0.42)';
+
 const CATEGORY_SHORTCUTS = [
-    { label: 'Chispas frías', slug: 'chispa-fria', featured: true },
-    { label: '2x20', slug: '2x20' },
-    { label: '3x30', slug: '3x30' },
-    { label: '4x30', slug: '4x30' },
-    { label: '5x1', slug: '5x1' },
+    { label: 'Chispas frías', slug: 'chispa-fria', featured: true, kicker: 'Todos los formatos', glow: GLOW_HIELO },
+    { label: '2x20', slug: '2x20', kicker: 'Formato', glow: GLOW_HIELO },
+    { label: '3x30', slug: '3x30', kicker: 'Formato', glow: GLOW_HIELO },
+    { label: '4x30', slug: '4x30', kicker: 'Formato', glow: GLOW_HIELO },
+    { label: '5x1', slug: '5x1', kicker: 'Formato', glow: GLOW_HIELO },
     // Acceso directo a Pirotecnia desde este mismo selector (antes solo estaba
     // "equipamiento" del lado derecho; ver EQUIPAMIENTO_SLUG más abajo).
-    { label: 'Pirotecnia', slug: 'pirotecnia' },
+    { label: 'Pirotecnia', slug: 'pirotecnia', wide: true, kicker: 'Categoría', glow: GLOW_CALIDO },
 ];
 
 // Categoría real de "equipamiento" en el catálogo (seeder: nombre "Maquinaria",
@@ -628,44 +633,64 @@ export default function Welcome({ auth, featuredProducts = [], offerProducts = [
                                             className="mt-7 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4"
                                             aria-label="Categorías de chispas frías"
                                         >
-                                            {CATEGORY_SHORTCUTS.map((category) => {
-                                                // Arte propio de cada formato (public/images/categorias/<slug>.webp).
-                                                const image = `/images/categorias/${category.slug}.webp`;
-                                                return (
-                                                    <Link
-                                                        key={category.slug}
-                                                        href={route('products.index', { category: category.slug })}
-                                                        className={`group relative flex items-end overflow-hidden rounded-2xl shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-storefront ${
-                                                            category.featured
-                                                                ? 'col-span-2 min-h-[160px] sm:min-h-[180px]'
-                                                                : 'min-h-[120px] sm:min-h-[140px]'
-                                                        }`}
+                                            {CATEGORY_SHORTCUTS.map((category) => (
+                                                <Link
+                                                    key={category.slug}
+                                                    href={route('products.index', { category: category.slug })}
+                                                    style={{
+                                                        backgroundImage: `radial-gradient(circle at 88% 0%, ${category.glow} 0%, transparent 58%), linear-gradient(160deg, #134390 0%, #0b2a63 55%, #061836 100%)`,
+                                                    }}
+                                                    className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-white shadow-card ring-1 ring-white/15 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:ring-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-storefront sm:p-5 ${
+                                                        category.featured || category.wide
+                                                            ? 'col-span-2 min-h-[150px] sm:min-h-[190px]'
+                                                            : 'min-h-[150px] sm:min-h-[190px]'
+                                                    }`}
+                                                >
+                                                    {/* Destellos decorativos (solo CSS/SVG) */}
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        className="pointer-events-none absolute right-4 top-4 h-8 w-8 text-white/90 transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110 sm:h-10 sm:w-10"
+                                                        fill="currentColor"
+                                                        aria-hidden="true"
                                                     >
-                                                        <img
-                                                            src={image}
-                                                            alt=""
-                                                            loading="lazy"
-                                                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                        />
-                                                        <div className="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-navy-900/25 to-transparent" aria-hidden="true" />
-                                                        <div className="relative z-10 flex w-full items-center justify-between gap-2 p-4 sm:p-5">
-                                                            <span className={`font-bold text-white ${category.featured ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'}`}>
-                                                                {category.label}
-                                                            </span>
+                                                        <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" />
+                                                    </svg>
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        className="pointer-events-none absolute right-14 top-12 h-4 w-4 text-white/60 sm:right-16 sm:top-14"
+                                                        fill="currentColor"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" />
+                                                    </svg>
+
+                                                    <span className="relative z-10 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65 sm:text-xs">
+                                                        {category.kicker}
+                                                    </span>
+
+                                                    <div className="relative z-10 flex items-end justify-between gap-2">
+                                                        <span
+                                                            className={`font-extrabold leading-none tracking-tight ${
+                                                                category.featured || category.wide ? 'text-3xl sm:text-5xl' : 'text-4xl sm:text-5xl'
+                                                            }`}
+                                                        >
+                                                            {category.label}
+                                                        </span>
+                                                        <span className="mb-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/15 transition-all duration-300 group-hover:bg-white group-hover:text-navy-900 sm:h-9 sm:w-9">
                                                             <svg
                                                                 viewBox="0 0 24 24"
                                                                 fill="none"
                                                                 stroke="currentColor"
-                                                                strokeWidth="2"
-                                                                className="h-4 w-4 flex-shrink-0 text-white transition-transform duration-300 group-hover:translate-x-1"
+                                                                strokeWidth="2.2"
+                                                                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
                                                                 aria-hidden="true"
                                                             >
                                                                 <path strokeLinecap="round" strokeLinejoin="round" d="m9 18 6-6-6-6" />
                                                             </svg>
-                                                        </div>
-                                                    </Link>
-                                                );
-                                            })}
+                                                        </span>
+                                                    </div>
+                                                </Link>
+                                            ))}
                                         </nav>
                                     </div>
                                 </FadeIn>

@@ -209,7 +209,7 @@
 
     <main class="hoja">
         <header class="encabezado">
-            <img src="{{ asset('chispas-frias-logo.png') }}" alt="Chispas Frías">
+            <img src="{{ asset('images/chispas-frias-logo.png') }}" alt="Chispas Frías">
             <div>
                 <h1>Lista de precios</h1>
                 <p>Actualizada al {{ now()->format('d/m/Y') }}</p>
