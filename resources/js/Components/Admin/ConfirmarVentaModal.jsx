@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { calcular as calcularRecargoPago } from '@/utils/cardSurcharge';
 import { DATOS_DE_ENVIO } from '@/utils/whatsapp';
+import InputPesos from '@/Components/InputPesos';
 
 const formatearPrecio = (valor) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(valor) || 0);
@@ -265,12 +266,11 @@ export default function ConfirmarVentaModal({ order, onClose }) {
                                         )}
                                         <label className="text-sm text-gray-700">
                                             Costo de envío cobrado
-                                            <input
-                                                type="number" min="0" step="0.01" inputMode="decimal"
+                                            <InputPesos
                                                 className={`${CAMPO} mt-1`}
                                                 value={esRetiro || esGratis ? 0 : costoEnvio}
                                                 disabled={esRetiro || esGratis}
-                                                onChange={(e) => setCostoEnvio(e.target.value)}
+                                                onChange={(valor) => setCostoEnvio(valor)}
                                                 placeholder="0"
                                             />
                                         </label>
@@ -344,7 +344,7 @@ export default function ConfirmarVentaModal({ order, onClose }) {
                                                     <option value="">Sin medio</option>
                                                     {(referencias.medios_pago ?? []).map((m) => <option key={m.codigo} value={m.codigo}>{m.nombre ?? m.codigo}</option>)}
                                                 </select>
-                                                <input aria-label="Monto" type="number" min="0.01" step="0.01" inputMode="decimal" className={CAMPO} value={p.monto} onChange={(e) => cambiarPago(i, 'monto', e.target.value)} placeholder="Monto" />
+                                                <InputPesos aria-label="Monto" className={CAMPO} value={p.monto} onChange={(valor) => cambiarPago(i, 'monto', valor)} placeholder="Monto" />
                                                 <button type="button" onClick={() => quitarPago(i)} className="px-2 text-sm font-semibold text-red-600 hover:underline">Quitar</button>
                                             </div>
                                         ))}
@@ -357,13 +357,12 @@ export default function ConfirmarVentaModal({ order, onClose }) {
                                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                         <label className="text-sm text-gray-700">
                                             Recargo cobrado de más
-                                            <input
-                                                type="number" min="0" step="0.01" inputMode="decimal"
+                                            <InputPesos
                                                 className={`${CAMPO} mt-1`}
                                                 value={recargo}
-                                                onChange={(e) => {
+                                                onChange={(valor) => {
                                                     setPlanRecargoId('');
-                                                    setRecargo(e.target.value);
+                                                    setRecargo(valor);
                                                 }}
                                                 placeholder="0"
                                                 aria-invalid={recargoInvalido}

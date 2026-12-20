@@ -96,7 +96,15 @@ const CATEGORY_SHORTCUTS = [
     { label: '3x30', slug: '3x30' },
     { label: '4x30', slug: '4x30' },
     { label: '5x1', slug: '5x1' },
+    // Acceso directo a Pirotecnia desde este mismo selector (antes solo estaba
+    // "equipamiento" del lado derecho; ver EQUIPAMIENTO_SLUG más abajo).
+    { label: 'Pirotecnia', slug: 'pirotecnia' },
 ];
+
+// Categoría real de "equipamiento" en el catálogo (seeder: nombre "Maquinaria",
+// descripción "Equipamiento profesional para eventos"). Si en el admin se renombra
+// o cambia el slug, hay que actualizar esto también.
+const EQUIPAMIENTO_SLUG = 'maquinaria';
 
 // Componente de vista previa de imagen
 function ImagePreview({ image, onClose }) {
@@ -389,7 +397,7 @@ function ProductCarousel({ products = [], type = 'featured' }) {
     );
 }
 
-export default function Welcome({ auth, featuredProducts = [], offerProducts = [] }) {
+export default function Welcome({ auth, featuredProducts = [], offerProducts = [], categoryShortcutImages = {} }) {
     const whatsappNumero = useWhatsappNumero();
     const urlTienda = useUrlTienda();
     const [openFaqIndex, setOpenFaqIndex] = useState(null);
@@ -617,32 +625,50 @@ export default function Welcome({ auth, featuredProducts = [], offerProducts = [
                                         </h2>
 
                                         <nav
-                                            className="mt-7 grid grid-cols-2 gap-3 sm:mt-8"
+                                            className="mt-7 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4"
                                             aria-label="Categorías de chispas frías"
                                         >
-                                            {CATEGORY_SHORTCUTS.map((category) => (
-                                                <Link
-                                                    key={category.slug}
-                                                    href={route('products.index', { category: category.slug })}
-                                                    className={`group flex min-h-12 items-center justify-between rounded-xl px-4 py-3 font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-storefront sm:px-5 ${
-                                                        category.featured
-                                                            ? 'col-span-2 bg-white text-navy-900 shadow-md hover:-translate-y-0.5 hover:bg-ice-50 hover:shadow-lg'
-                                                            : 'border border-white/70 text-white hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-navy-900 hover:shadow-md'
-                                                    }`}
-                                                >
-                                                    <span>{category.label}</span>
-                                                    <svg
-                                                        viewBox="0 0 24 24"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        strokeWidth="2"
-                                                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                                                        aria-hidden="true"
+                                            {CATEGORY_SHORTCUTS.map((category) => {
+                                                const image = categoryShortcutImages?.[category.slug];
+                                                return (
+                                                    <Link
+                                                        key={category.slug}
+                                                        href={route('products.index', { category: category.slug })}
+                                                        className={`group relative flex items-end overflow-hidden rounded-2xl shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-storefront ${
+                                                            category.featured
+                                                                ? 'col-span-2 min-h-[160px] sm:min-h-[180px]'
+                                                                : 'min-h-[120px] sm:min-h-[140px]'
+                                                        }`}
                                                     >
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="m9 18 6-6-6-6" />
-                                                    </svg>
-                                                </Link>
-                                            ))}
+                                                        {image ? (
+                                                            <img
+                                                                src={image}
+                                                                alt=""
+                                                                loading="lazy"
+                                                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                            />
+                                                        ) : (
+                                                            <div className="absolute inset-0 bg-navy-700" aria-hidden="true" />
+                                                        )}
+                                                        <div className="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-navy-900/25 to-transparent" aria-hidden="true" />
+                                                        <div className="relative z-10 flex w-full items-center justify-between gap-2 p-4 sm:p-5">
+                                                            <span className={`font-bold text-white ${category.featured ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'}`}>
+                                                                {category.label}
+                                                            </span>
+                                                            <svg
+                                                                viewBox="0 0 24 24"
+                                                                fill="none"
+                                                                stroke="currentColor"
+                                                                strokeWidth="2"
+                                                                className="h-4 w-4 flex-shrink-0 text-white transition-transform duration-300 group-hover:translate-x-1"
+                                                                aria-hidden="true"
+                                                            >
+                                                                <path strokeLinecap="round" strokeLinejoin="round" d="m9 18 6-6-6-6" />
+                                                            </svg>
+                                                        </div>
+                                                    </Link>
+                                                );
+                                            })}
                                         </nav>
                                     </div>
                                 </FadeIn>
@@ -654,7 +680,7 @@ export default function Welcome({ auth, featuredProducts = [], offerProducts = [
                                         </h3>
                                         <div className="relative mt-6 flex min-h-[340px] items-end overflow-hidden rounded-[1.75rem] shadow-card sm:min-h-[380px] lg:min-h-[400px]">
                                             <img
-                                                src="/images/equipamiento-inicio.png"
+                                                src={categoryShortcutImages?.[EQUIPAMIENTO_SLUG] || '/images/equipamiento-inicio.png'}
                                                 alt="Máquinas, detonadores y accesorios para eventos"
                                                 loading="lazy"
                                                 className="absolute inset-0 h-full w-full object-cover"
@@ -665,10 +691,10 @@ export default function Welcome({ auth, featuredProducts = [], offerProducts = [
                                                     Encontrá máquinas, detonadores y accesorios para completar la puesta en escena de tu evento.
                                                 </h4>
                                                 <Link
-                                                    href={route('products.index')}
+                                                    href={route('products.index', { category: EQUIPAMIENTO_SLUG })}
                                                     className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-navy-900 shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-ice-50 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-storefront sm:w-fit"
                                                 >
-                                                    Ver catálogo completo
+                                                    Ver catálogo de equipamiento
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
                                                         <path strokeLinecap="round" strokeLinejoin="round" d="m9 18 6-6-6-6" />
                                                     </svg>

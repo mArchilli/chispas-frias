@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconPlus, IconTrash } from '@/Components/Admin/Icons';
+import InputPesos from '@/Components/InputPesos';
 
 /**
  * Repeater de "Precios por cantidad" compartido entre Create.jsx y Edit.jsx de
@@ -54,12 +55,9 @@ export default function PriceTiersEditor({ tiers, onChange, errors = {}, basePri
                         <label className="mb-1 block text-xs font-medium text-gray-500">Precio unitario</label>
                         <div className="relative">
                             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500">$</span>
-                            <input
-                                type="number"
-                                min="0.01"
-                                step="0.01"
+                            <InputPesos
                                 value={tier.precio_unitario}
-                                onChange={(e) => updateTier(index, 'precio_unitario', e.target.value)}
+                                onChange={(valor) => updateTier(index, 'precio_unitario', valor)}
                                 className={`block w-full rounded-lg border py-2 pl-7 pr-3 text-sm transition focus:outline-none focus:ring-2 ${
                                     errors[`price_tiers.${index}.precio_unitario`]
                                         ? 'border-navy-700 focus:border-ice-500 focus:ring-ice-100'

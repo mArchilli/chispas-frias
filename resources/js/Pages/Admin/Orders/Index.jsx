@@ -184,11 +184,11 @@ export default function Index({ orders, filters = {}, stats, dailyBreakdown, mon
                     <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
                         {orders?.total ?? 0} {orders?.total === 1 ? 'pedido' : 'pedidos'}
                     </p>
-                    <h1 className="mt-1 text-xl font-semibold text-graphite sm:text-2xl">Órdenes</h1>
+                    <h1 className="mt-1 text-xl font-semibold text-graphite sm:text-2xl">Pedidos</h1>
                 </div>
             }
         >
-            <Head title="Órdenes - Admin" />
+            <Head title="Pedidos - Admin" />
 
             <div className="space-y-6">
                 {/* Panel de métricas de negocio: sólo llega para admin (ver

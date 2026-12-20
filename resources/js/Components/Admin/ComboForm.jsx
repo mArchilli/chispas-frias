@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import MediaDropzone from '@/Components/Admin/MediaDropzone';
 import { IconPlus, IconX, IconSearch } from '@/Components/Admin/Icons';
+import InputPesos from '@/Components/InputPesos';
 
 const inputClasses =
     'block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-graphite placeholder:text-gray-400 transition focus:border-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-900/10';
@@ -106,13 +107,10 @@ export default function ComboForm({
                         </label>
                         <div className="relative">
                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">$</span>
-                            <input
+                            <InputPesos
                                 id="combo-price"
-                                type="number"
-                                min="0"
-                                step="0.01"
                                 value={data.price}
-                                onChange={(e) => setData('price', e.target.value)}
+                                onChange={(valor) => setData('price', valor)}
                                 className={`${inputClasses} pl-7`}
                                 placeholder="0.00"
                             />

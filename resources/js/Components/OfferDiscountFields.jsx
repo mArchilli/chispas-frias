@@ -1,6 +1,7 @@
 import React from 'react';
 import { aplicarDescuento } from '@/utils/pricing';
 import { IconCheck } from '@/Components/Admin/Icons';
+import InputPesos from '@/Components/InputPesos';
 
 const TIPOS_DESCUENTO = [
     { value: 'porcentaje', symbol: '%', label: 'Porcentaje' },
@@ -106,17 +107,27 @@ export default function OfferDiscountFields({ data, setData, errors = {}, produc
                 <label className="block text-sm font-medium text-graphite/85 mb-1.5">
                     Valor del descuento <span className="text-navy-700">*</span>
                 </label>
-                <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    max={data.tipo_descuento === 'porcentaje' ? 100 : undefined}
-                    value={data.valor_descuento}
-                    onChange={(e) => setData('valor_descuento', e.target.value)}
-                    disabled={disabled}
-                    placeholder={data.tipo_descuento === 'porcentaje' ? 'Ej: 25' : 'Ej: 500'}
-                    className="block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm transition focus:border-ice-500 focus:outline-none focus:ring-2 focus:ring-ice-100"
-                />
+                {data.tipo_descuento === 'porcentaje' ? (
+                    <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        max={100}
+                        value={data.valor_descuento}
+                        onChange={(e) => setData('valor_descuento', e.target.value)}
+                        disabled={disabled}
+                        placeholder="Ej: 25"
+                        className="block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm transition focus:border-ice-500 focus:outline-none focus:ring-2 focus:ring-ice-100"
+                    />
+                ) : (
+                    <InputPesos
+                        value={data.valor_descuento}
+                        onChange={(valor) => setData('valor_descuento', valor)}
+                        disabled={disabled}
+                        placeholder="Ej: 500"
+                        className="block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm transition focus:border-ice-500 focus:outline-none focus:ring-2 focus:ring-ice-100"
+                    />
+                )}
                 {errors.valor_descuento && <p className="mt-1.5 text-xs font-medium text-navy-700">{errors.valor_descuento}</p>}
             </div>
 

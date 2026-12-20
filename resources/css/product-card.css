@@ -106,6 +106,26 @@
     letter-spacing: -0.015em;
 }
 
+/* Indica que el producto tiene al menos un video entre sus fotos. Va en el cuerpo de la
+   card, debajo del título: la imagen ya tiene featured/descuento ocupando sus esquinas. */
+.catalog-card-video-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #e6f0fd;
+    color: #0059c7;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.catalog-card-video-badge svg {
+    flex-shrink: 0;
+}
+
 .catalog-card-colors {
     min-height: 4rem;
     padding-bottom: 6px;

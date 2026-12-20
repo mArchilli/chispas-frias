@@ -1,6 +1,7 @@
 import React from 'react';
 import { IconPlus, IconTrash, IconAlertTriangle } from '@/Components/Admin/Icons';
 import { genUid } from '@/utils/uid';
+import InputPesos from '@/Components/InputPesos';
 
 /**
  * Repeater de "Variantes de color" para el form de producto (Create/Edit). Cada
@@ -113,12 +114,9 @@ export default function ProductVariantsEditor({ variants, onChange, errors = {} 
                                 <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
                                     $
                                 </span>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
+                                <InputPesos
                                     value={variant.price_addon}
-                                    onChange={(e) => updateVariant(index, 'price_addon', e.target.value)}
+                                    onChange={(valor) => updateVariant(index, 'price_addon', valor)}
                                     placeholder="0"
                                     className={`block w-full rounded-lg border py-2 pl-6 pr-2 text-sm transition focus:outline-none focus:ring-2 ${
                                         error(index, 'price_addon')

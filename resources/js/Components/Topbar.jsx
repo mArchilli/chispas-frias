@@ -1,13 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 
-const messages = [
-    'ENVÍOS GRATIS A PARTIR DE $200.000',
+const MENSAJES_FIJOS = [
     'TODOS LOS MÉTODOS DE PAGO',
     'TRABAJAMOS CON TODAS LAS MARCAS',
     'DISTRIBUIDORES OFICIALES',
 ];
 
-function MessageSequence({ measureRef }) {
+/**
+ * Arma los mensajes de la barra. El monto del envío gratis sale de la configuración
+ * (Admin > Configuración): si no hay monto o es 0, el mensaje directamente no se muestra.
+ */
+function armarMensajes(umbral) {
+    const monto = Number(umbral);
+
+    if (!Number.isFinite(monto) || monto <= 0) {
+        return MENSAJES_FIJOS;
+    }
+
+    return [`ENVÍOS GRATIS A PARTIR DE $${Math.round(monto).toLocaleString('es-AR')}`, ...MENSAJES_FIJOS];
+}
+
+function MessageSequence({ messages, measureRef }) {
     return (
         <div ref={measureRef} className="topbar-marquee-sequence">
             {messages.map((message) => (
@@ -24,12 +38,13 @@ function MessageSequence({ measureRef }) {
     );
 }
 
-function MessageGroup({ sequenceCopies, sequenceRef }) {
+function MessageGroup({ messages, sequenceCopies, sequenceRef }) {
     return (
         <div className="topbar-marquee-group">
             {Array.from({ length: sequenceCopies }, (_, index) => (
                 <MessageSequence
                     key={index}
+                    messages={messages}
                     measureRef={index === 0 ? sequenceRef : null}
                 />
             ))}
@@ -38,6 +53,8 @@ function MessageGroup({ sequenceCopies, sequenceRef }) {
 }
 
 export default function Topbar() {
+    const { tienda } = usePage().props;
+    const messages = armarMensajes(tienda?.freeShippingThreshold);
     const viewportRef = useRef(null);
     const sequenceRef = useRef(null);
     const [sequenceCopies, setSequenceCopies] = useState(4);
@@ -88,8 +105,8 @@ export default function Topbar() {
                     className="topbar-marquee"
                     style={{ '--topbar-marquee-duration': `${sequenceCopies * 36}s` }}
                 >
-                    <MessageGroup sequenceCopies={sequenceCopies} sequenceRef={sequenceRef} />
-                    <MessageGroup sequenceCopies={sequenceCopies} />
+                    <MessageGroup messages={messages} sequenceCopies={sequenceCopies} sequenceRef={sequenceRef} />
+                    <MessageGroup messages={messages} sequenceCopies={sequenceCopies} />
                 </div>
             </div>
         </div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,6 +40,8 @@ class HandleInertiaRequests extends Middleware
             'tienda' => [
                 'whatsapp' => config('tienda.whatsapp'),
                 'url' => rtrim((string) config('app.url'), '/'),
+                // Monto mínimo de envío gratis (Admin > Configuración). Lo lee la barra superior.
+                'freeShippingThreshold' => Setting::get('free_shipping_threshold'),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

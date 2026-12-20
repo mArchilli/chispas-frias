@@ -2,11 +2,14 @@ import { useState, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import Topbar from './Topbar';
+import NavbarSearch from './NavbarSearch';
 
 export default function Navbar({ auth }) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [cartCount, setCartCount] = useState(0);
     const { url } = usePage();
+    // Término de búsqueda activo (?search= en el catálogo) para precargar el buscador.
+    const searchQuery = new URLSearchParams(url.split('?')[1] || '').get('search') || '';
     const currentPath = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
     const isActivePath = (path) => (
         path === '/'
@@ -66,6 +69,11 @@ export default function Navbar({ auth }) {
                             />
                         </Link>
                     </div>
+
+                    {/* Grupo derecho: buscador + (hamburguesa en mobile / carrito en desktop).
+                        El panel del buscador se posiciona contra el contenedor `relative` de arriba. */}
+                    <div className="flex items-center gap-1 md:gap-3">
+                    <NavbarSearch currentUrl={url} initialQuery={searchQuery} />
 
                     {/* Mobile Menu Button */}
                     <div className="md:hidden">
@@ -168,6 +176,7 @@ export default function Navbar({ auth }) {
                             </span>
                         )}
                     </Link>
+                    </div>
                     </div>
                 </div>
                 </nav>

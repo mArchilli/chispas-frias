@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\TipoDescuento;
 use App\Http\Controllers\Admin\Concerns\StoresPublicUploads;
 use App\Http\Controllers\Controller;
 use App\Models\Addon;
 use App\Models\Product;
+use App\Models\CardPaymentPlan;
 use App\Models\Category;
+use App\Models\Setting;
 use App\Models\ProductImage;
 use App\Rukoz\EspejoStock;
 use App\Rukoz\SincronizacionDeCatalogo;
+use App\Services\AumentoPreciosService;
 use App\Support\Stock;
 use App\Support\ZonaHoraria;
 use Illuminate\Http\Request;
@@ -341,28 +345,29 @@ class ProductController extends Controller
                         continue;
                     }
                 } catch (\Exception $e) {
-                    // Método 3: Fallback usando file_get_contents/file_put_contents
+                    // Método 3: Fallback copiando por streams, NUNCA con file_get_contents/
+                    // file_put_contents: esos cargan el archivo ENTERO a memoria de una vez,
+                    // y con un video de varios MB eso puede superar el memory_limit del
+                    // hosting compartido — un fatal error de PHP (no es un \Exception: no se
+                    // puede "catchear") que se ve como un 500 en blanco. stream_copy_to_stream
+                    // copia en bloques chicos, sin ese riesgo, sea cual sea el memory_limit.
                     try {
                         Log::warning("Standard move failed, trying alternative method: " . $e->getMessage());
-                        
-                        $fileContent = file_get_contents($tempPath);
-                        if ($fileContent !== false) {
-                            $targetPath = $fullPath . DIRECTORY_SEPARATOR . $fileName;
-                            if (file_put_contents($targetPath, $fileContent)) {
-                                $relativePath = $fileName; // Guardar solo el nombre del archivo
-                                Log::info("File saved using alternative method to: {$fullPath}/{$relativePath}");
-                                
-                                // Limpiar archivo temporal
-                                @unlink($tempPath);
-                            } else {
-                                Log::error("Failed to save file using alternative method");
-                                continue;
-                            }
+
+                        $targetPath = $fullPath . DIRECTORY_SEPARATOR . $fileName;
+                        $copiado = $this->copiarPorStream($tempPath, $targetPath);
+
+                        if ($copiado) {
+                            $relativePath = $fileName; // Guardar solo el nombre del archivo
+                            Log::info("File saved using alternative (stream) method to: {$fullPath}/{$relativePath}");
+
+                            // Limpiar archivo temporal
+                            @unlink($tempPath);
                         } else {
-                            Log::error("Could not read temporary file content");
+                            Log::error("Failed to save file using alternative (stream) method");
                             continue;
                         }
-                    } catch (\Exception $fallbackException) {
+                    } catch (\Throwable $fallbackException) {
                         Log::error("All file handling methods failed: " . $fallbackException->getMessage());
                         continue;
                     }
@@ -701,28 +706,29 @@ class ProductController extends Controller
                         continue;
                     }
                 } catch (\Exception $e) {
-                    // Método 3: Fallback usando file_get_contents/file_put_contents
+                    // Método 3: Fallback copiando por streams, NUNCA con file_get_contents/
+                    // file_put_contents: esos cargan el archivo ENTERO a memoria de una vez,
+                    // y con un video de varios MB eso puede superar el memory_limit del
+                    // hosting compartido — un fatal error de PHP (no es un \Exception: no se
+                    // puede "catchear") que se ve como un 500 en blanco. stream_copy_to_stream
+                    // copia en bloques chicos, sin ese riesgo, sea cual sea el memory_limit.
                     try {
                         Log::warning("Standard move failed, trying alternative method: " . $e->getMessage());
-                        
-                        $fileContent = file_get_contents($tempPath);
-                        if ($fileContent !== false) {
-                            $targetPath = $fullPath . DIRECTORY_SEPARATOR . $fileName;
-                            if (file_put_contents($targetPath, $fileContent)) {
-                                $relativePath = $fileName; // Guardar solo el nombre del archivo
-                                Log::info("File saved using alternative method to: {$fullPath}/{$relativePath}");
-                                
-                                // Limpiar archivo temporal
-                                @unlink($tempPath);
-                            } else {
-                                Log::error("Failed to save file using alternative method");
-                                continue;
-                            }
+
+                        $targetPath = $fullPath . DIRECTORY_SEPARATOR . $fileName;
+                        $copiado = $this->copiarPorStream($tempPath, $targetPath);
+
+                        if ($copiado) {
+                            $relativePath = $fileName; // Guardar solo el nombre del archivo
+                            Log::info("File saved using alternative (stream) method to: {$fullPath}/{$relativePath}");
+
+                            // Limpiar archivo temporal
+                            @unlink($tempPath);
                         } else {
-                            Log::error("Could not read temporary file content");
+                            Log::error("Failed to save file using alternative (stream) method");
                             continue;
                         }
-                    } catch (\Exception $fallbackException) {
+                    } catch (\Throwable $fallbackException) {
                         Log::error("All file handling methods failed: " . $fallbackException->getMessage());
                         continue;
                     }
@@ -1003,5 +1009,156 @@ class ProductController extends Controller
         $image->setPrimary();
 
         return back()->with('success', 'Imagen principal actualizada exitosamente.');
+    }
+
+    /**
+     * Datos livianos de TODO el catálogo (sin paginar) para el modal de aumento/baja
+     * de precios masivo: ese modal filtra y selecciona del lado del cliente, así que
+     * necesita la lista completa — a diferencia del listado principal (`index`), que
+     * sí pagina. Solo los campos que el modal usa.
+     */
+    public function bulkPriceData(): \Illuminate\Http\JsonResponse
+    {
+        $products = Product::with('priceTiers')
+            ->orderBy('title')
+            ->get()
+            ->map(fn (Product $product) => [
+                'id' => $product->id,
+                'title' => $product->title,
+                'description' => $product->description,
+                'price' => (float) $product->price,
+                'category_id' => $product->category_id,
+                'is_active' => $product->is_active,
+                'is_featured' => $product->is_featured,
+                'price_tiers' => $product->priceTiers->map(fn ($tier) => [
+                    'id' => $tier->id,
+                    'cantidad_minima' => $tier->cantidad_minima,
+                    'precio_unitario' => (float) $tier->precio_unitario,
+                ])->values(),
+            ]);
+
+        $categories = Category::active()->orderBy('name')->get(['id', 'name', 'parent_id']);
+
+        return response()->json([
+            'products' => $products,
+            'categories' => $categories,
+        ]);
+    }
+
+    /**
+     * Catálogo / lista de precios para imprimir o guardar como PDF (botón «Generar catálogo» de Productos).
+     *
+     * Es una página HTML con estilos de impresión, sin librería de PDF: el navegador la baja como PDF
+     * («Guardar como PDF») y no hay nada nuevo que instalar en el hosting. Agrupa los productos ACTIVOS por
+     * categoría (con sus subcategorías), muestra el precio de lista por unidad y, si el producto tiene escalas,
+     * el precio por cantidad. Arriba aclara las cuotas máximas (planes activos) y el monto de envío gratis
+     * configurado en Admin > Configuración. No incluye ofertas: es el precio de lista.
+     */
+    public function catalogo(): \Illuminate\Contracts\View\View
+    {
+        $categorias = Category::active()->orderBy('sort_order')->orderBy('name')->get();
+        $productos = Product::active()->with('priceTiers')->orderBy('title')->get()->groupBy('category_id');
+
+        $usados = [];
+        $secciones = [];
+
+        foreach ($categorias->whereNull('parent_id') as $categoria) {
+            $propios = $productos->get($categoria->id, collect());
+            $subcategorias = $categorias->where('parent_id', $categoria->id)
+                ->map(fn (Category $hija) => ['nombre' => $hija->name, 'productos' => $productos->get($hija->id, collect())])
+                ->filter(fn (array $sub) => $sub['productos']->isNotEmpty())
+                ->values();
+
+            if ($propios->isEmpty() && $subcategorias->isEmpty()) {
+                continue;
+            }
+
+            $usados[] = $categoria->id;
+            foreach ($categorias->where('parent_id', $categoria->id) as $hija) {
+                $usados[] = $hija->id;
+            }
+
+            $secciones[] = ['nombre' => $categoria->name, 'productos' => $propios, 'subcategorias' => $subcategorias];
+        }
+
+        // Productos sin categoría o con la categoría inactiva: no se pierden, van al final.
+        $otros = $productos->reject(fn ($lista, $categoriaId) => in_array($categoriaId, $usados, true))->flatten(1)->sortBy('title')->values();
+
+        if ($otros->isNotEmpty()) {
+            $secciones[] = ['nombre' => 'Otros productos', 'productos' => $otros, 'subcategorias' => collect()];
+        }
+
+        $planes = CardPaymentPlan::active()->get();
+        $umbral = (float) Setting::get('free_shipping_threshold', 0);
+
+        return view('admin.catalogo', [
+            'secciones' => $secciones,
+            'cuotasMaximas' => (int) $planes->max('installments'),
+            'cuotasConRecargo' => $planes->contains(fn (CardPaymentPlan $plan) => (float) $plan->surcharge_percentage > 0),
+            'envioGratisDesde' => $umbral > 0 ? $umbral : null,
+            'whatsapp' => config('tienda.whatsapp'),
+            'totalProductos' => $productos->flatten(1)->count(),
+        ]);
+    }
+
+    /**
+     * Aumento de precios masivo (precio base + escalas) sobre los productos elegidos.
+     * Mismo patrón que Chisperío: selección de productos, porcentaje o monto fijo,
+     * todo o nada (ver AumentoPreciosService::aplicar).
+     */
+    public function aumentarPrecios(Request $request, AumentoPreciosService $aumentoPrecios): RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_ids' => 'required|array|min:1|max:5000',
+            'product_ids.*' => 'integer|exists:products,id',
+            'tipo' => ['required', Rule::enum(TipoDescuento::class)],
+            'valor' => 'required|numeric|gt:0|max:99999999.99',
+        ]);
+
+        $tipo = $validated['tipo'] instanceof TipoDescuento ? $validated['tipo'] : TipoDescuento::from($validated['tipo']);
+
+        // Un porcentaje de más de 1000% case casi siempre es un error de tipeo (ej. poner
+        // "500" pensando en $500 cuando el modo elegido era "porcentaje").
+        if ($tipo === TipoDescuento::Porcentaje && $validated['valor'] > 1000) {
+            throw ValidationException::withMessages([
+                'valor' => 'Ese porcentaje de aumento parece un error de tipeo (más de 1000%). Revisalo.',
+            ]);
+        }
+
+        $cantidad = $aumentoPrecios->aplicar($validated['product_ids'], $tipo, (float) $validated['valor'], bajar: false);
+
+        return back()->with('success', $cantidad === 1
+            ? 'Se aumentó el precio de 1 producto.'
+            : "Se aumentó el precio de {$cantidad} productos.");
+    }
+
+    /**
+     * Baja de precios masivo (precio base + escalas) sobre los productos elegidos.
+     */
+    public function bajarPrecios(Request $request, AumentoPreciosService $aumentoPrecios): RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_ids' => 'required|array|min:1|max:5000',
+            'product_ids.*' => 'integer|exists:products,id',
+            'tipo' => ['required', Rule::enum(TipoDescuento::class)],
+            'valor' => 'required|numeric|gt:0|max:99999999.99',
+        ]);
+
+        $tipo = $validated['tipo'] instanceof TipoDescuento ? $validated['tipo'] : TipoDescuento::from($validated['tipo']);
+
+        // Una baja del 100% o más dejaría el precio en $0 o negativo en todos los
+        // productos: se corta acá con un mensaje claro en vez de dejar que
+        // AumentoPreciosService lo rechace producto por producto.
+        if ($tipo === TipoDescuento::Porcentaje && $validated['valor'] >= 100) {
+            throw ValidationException::withMessages([
+                'valor' => 'Una baja del 100% o más dejaría los precios en $0 o negativos. Usá un porcentaje menor.',
+            ]);
+        }
+
+        $cantidad = $aumentoPrecios->aplicar($validated['product_ids'], $tipo, (float) $validated['valor'], bajar: true);
+
+        return back()->with('success', $cantidad === 1
+            ? 'Se bajó el precio de 1 producto.'
+            : "Se bajó el precio de {$cantidad} productos.");
     }
 }

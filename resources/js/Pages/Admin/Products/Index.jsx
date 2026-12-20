@@ -7,6 +7,7 @@ import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal';
 import OfferDiscountFields from '@/Components/OfferDiscountFields';
 import ActionIconButton from '@/Components/Admin/ActionIconButton';
 import StatusDot from '@/Components/Admin/StatusDot';
+import BulkPriceModal from '@/Components/Admin/BulkPriceModal';
 import usePermissions from '@/hooks/usePermissions';
 import { getProductImageUrl } from '@/utils/images';
 import { isOutOfStock, isLowStock } from '@/utils/stock';
@@ -22,6 +23,8 @@ import {
     IconInbox,
     IconX,
     IconAlertOctagon,
+    IconPercent,
+    IconFileText,
 } from '@/Components/Admin/Icons';
 
 const inputClasses =
@@ -186,6 +189,9 @@ export default function Index({ products, categories, filters = {} }) {
     const [showDeleteOfferModal, setShowDeleteOfferModal] = useState(false);
     const [offerToDelete, setOfferToDelete] = useState(null);
     const [isDeletingOffer, setIsDeletingOffer] = useState(false);
+
+    // Aumento/baja de precios masivo: null = cerrado, 'aumentar' | 'bajar' = modo abierto.
+    const [bulkPriceModo, setBulkPriceModo] = useState(null);
 
     const searchForm = useForm({
         search: filters?.search || '',
@@ -387,13 +393,41 @@ export default function Index({ products, categories, filters = {} }) {
                         </p>
                         <h1 className="mt-1 text-xl font-semibold text-graphite sm:text-2xl">Productos</h1>
                     </div>
-                    <Link
-                        href={route('admin.products.create')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-storefront px-3.5 py-2 text-sm font-semibold text-white transition hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-storefront"
-                    >
-                        <IconPlus className="h-4 w-4" />
-                        Nuevo producto
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* Se abre en otra pestaña: es una página de impresión que ofrece «Guardar como PDF». */}
+                        <a
+                            href={route('admin.products.catalog')}
+                            target="_blank"
+                            rel="noopener"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3.5 py-2 text-sm font-medium text-graphite/85 transition hover:bg-background"
+                        >
+                            <IconFileText className="h-4 w-4" />
+                            Generar catálogo
+                        </a>
+                        <button
+                            type="button"
+                            onClick={() => setBulkPriceModo('bajar')}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3.5 py-2 text-sm font-medium text-graphite/85 transition hover:bg-background"
+                        >
+                            <IconPercent className="h-4 w-4" />
+                            Bajar precios
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setBulkPriceModo('aumentar')}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3.5 py-2 text-sm font-medium text-graphite/85 transition hover:bg-background"
+                        >
+                            <IconPercent className="h-4 w-4" />
+                            Aumentar precios
+                        </button>
+                        <Link
+                            href={route('admin.products.create')}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-storefront px-3.5 py-2 text-sm font-semibold text-white transition hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-storefront"
+                        >
+                            <IconPlus className="h-4 w-4" />
+                            Nuevo producto
+                        </Link>
+                    </div>
                 </div>
             }
         >
@@ -545,6 +579,13 @@ export default function Index({ products, categories, filters = {} }) {
                 warningMessage="Esta acción eliminará el producto y todas sus imágenes asociadas."
                 confirmText="Eliminar producto"
                 processing={isDeleting}
+            />
+
+            {/* Modal: aumento/baja de precios masivo */}
+            <BulkPriceModal
+                show={bulkPriceModo !== null}
+                modo={bulkPriceModo || 'aumentar'}
+                onClose={() => setBulkPriceModo(null)}
             />
 
             {/* Modal: crear/editar oferta */}

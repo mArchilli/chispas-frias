@@ -11,13 +11,20 @@ use Illuminate\Support\Facades\Log;
  * estrategias en cascada:
  *   1. move() nativo de Laravel (lo normal),
  *   2. copy() de PHP,
- *   3. file_get_contents()/file_put_contents() leyendo el temporal a mano.
+ *   3. copia por streams (fopen + stream_copy_to_stream) leyendo el temporal a mano.
  *
- * Es el mismo mecanismo que usa el alta/edición de imágenes de producto
+ * Es el mismo mecanismo que usa el alta/edición de imágenes y videos de producto
  * (ver ProductController): en algunos hostings compartidos el move() falla por
  * permisos del tmp o por open_basedir, y hay que degradar a copy manual. Vive
  * acá para que el alta de PDFs de documentos (DocumentController) y cualquier
  * otro upload a public/ guarde con el mismo criterio.
+ *
+ * La estrategia 3 copia por streams y NUNCA con file_get_contents()/file_put_contents():
+ * esas cargan el archivo ENTERO a memoria de una sola vez, y con un video de varios MB
+ * eso puede superar el memory_limit de un hosting compartido — un fatal error de PHP
+ * (no es un \Throwable: no se puede capturar) que termina en un 500 en blanco, justo el
+ * tipo de archivo donde este fallback es más probable que se use. stream_copy_to_stream
+ * copia en bloques chicos sin ese riesgo, sea cual sea el memory_limit configurado.
  */
 trait StoresPublicUploads
 {
@@ -55,13 +62,12 @@ trait StoresPublicUploads
 
             return false;
         } catch (\Throwable $e) {
-            // Estrategia 3: leer el temporal y escribirlo a mano.
+            // Estrategia 3: copiar por streams (ver nota de clase sobre por qué nunca
+            // file_get_contents/file_put_contents acá).
             try {
                 Log::warning('StoresPublicUploads: move() falló, probando método alternativo: ' . $e->getMessage());
 
-                $contenido = $tempPath ? file_get_contents($tempPath) : false;
-
-                if ($contenido !== false && file_put_contents($targetPath, $contenido) !== false) {
+                if ($tempPath && $this->copiarPorStream($tempPath, $targetPath)) {
                     @unlink($tempPath);
 
                     return true;
@@ -76,6 +82,39 @@ trait StoresPublicUploads
                 return false;
             }
         }
+    }
+
+    /**
+     * Copia $origen a $destino en bloques chicos (nunca carga el archivo entero a
+     * memoria). Devuelve false ante cualquier problema (no lanza), para que el
+     * llamador decida qué hacer.
+     */
+    protected function copiarPorStream(string $origen, string $destino): bool
+    {
+        $in = @fopen($origen, 'rb');
+        if ($in === false) {
+            return false;
+        }
+
+        $out = @fopen($destino, 'wb');
+        if ($out === false) {
+            fclose($in);
+
+            return false;
+        }
+
+        $copiado = @stream_copy_to_stream($in, $out);
+
+        fclose($in);
+        fclose($out);
+
+        if ($copiado === false) {
+            @unlink($destino);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

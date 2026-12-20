@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FreeShippingProgress from '@/Components/FreeShippingProgress';
 import { IconTruck } from '@/Components/Admin/Icons';
+import InputPesos from '@/Components/InputPesos';
 
 function inputClasses(hasError) {
     return `block w-full rounded-lg border px-4 py-3 text-graphite placeholder:text-gray-500 transition focus:outline-none focus:ring-2 ${
@@ -74,13 +75,10 @@ export default function Edit({ freeShippingThreshold }) {
                                 <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-lg font-medium text-gray-500">
                                     $
                                 </span>
-                                <input
+                                <InputPesos
                                     id="free_shipping_threshold"
-                                    type="number"
-                                    min="0"
-                                    step="1"
                                     value={data.free_shipping_threshold}
-                                    onChange={(e) => setData('free_shipping_threshold', e.target.value)}
+                                    onChange={(valor) => setData('free_shipping_threshold', valor)}
                                     className={`${inputClasses(errors.free_shipping_threshold)} pl-8 text-lg font-semibold`}
                                     placeholder="Ej. 50000"
                                 />

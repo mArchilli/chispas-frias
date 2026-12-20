@@ -2,6 +2,7 @@ import React from 'react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import { quillModules, quillFormats } from '@/utils/quillConfig';
+import InputPesos from '@/Components/InputPesos';
 
 function Field({ label, htmlFor, error, hint, children }) {
     return (
@@ -68,13 +69,10 @@ export default function ProductBasicFields({ data, setData, errors = {}, categor
                         <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500">
                             $
                         </span>
-                        <input
+                        <InputPesos
                             id="price"
-                            type="number"
-                            min="0"
-                            step="0.01"
                             value={data.price}
-                            onChange={(e) => setData('price', e.target.value)}
+                            onChange={(valor) => setData('price', valor)}
                             className={`${inputClasses(errors.price)} pl-7`}
                             placeholder="0.00"
                             required

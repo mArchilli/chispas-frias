@@ -6,6 +6,7 @@ use App\Models\CardPaymentPlan;
 use App\Models\Combo;
 use App\Models\Product;
 use App\Models\Category;
+use App\Support\BusquedaNormalizada;
 use App\Support\ProductData;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,8 +25,7 @@ class ProductController extends Controller
             ->active()
             // Los productos sin stock se muestran igual (con «Sin stock»), al final del listado. Un producto con
             // variantes está sin stock cuando ninguna variante activa tiene (Product::sqlDisponible()).
-            ->orderByRaw('CASE WHEN '.Product::sqlDisponible().' THEN 0 ELSE 1 END')
-            ->orderBy('created_at', 'desc');
+            ->orderByRaw('CASE WHEN '.Product::sqlDisponible().' THEN 0 ELSE 1 END');
 
         // Filtrar por categoría si se especifica
         if ($request->has('category') && $request->category) {
@@ -42,14 +42,21 @@ class ProductController extends Controller
             });
         }
 
-        // Filtrar por búsqueda
-        if ($request->has('search') && $request->search) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
+        // Búsqueda (?search=): se resuelve en PHP con BusquedaNormalizada (tolerante a
+        // tildes, mayúsculas, "×", plurales y orden de las palabras) sobre los candidatos
+        // que ya pasaron el filtro de categoría — no es un LIKE. Ver BusquedaNormalizada
+        // para el detalle y la advertencia de escala con catálogos grandes.
+        $ranking = $this->rankingDeBusqueda($request, $query);
+        $this->restringirPorBusqueda($query, $ranking);
+
+        if ($ranking !== null && $ranking !== []) {
+            // Con búsqueda activa, dentro del orden por stock ya aplicado arriba, prioriza
+            // la coincidencia más relevante (título, después categoría, después descripción).
+            $this->ordenarPorRelevancia($query, $ranking);
         }
+
+        // Orden por defecto / desempate final: más nuevo primero.
+        $query->orderBy('created_at', 'desc');
 
         $products = $query->paginate(12)->withQueryString()
             ->through(fn (Product $product) => $this->productData->detail($product));
@@ -226,5 +233,76 @@ class ProductController extends Controller
                 ->values(),
             'relatedProducts' => $relatedProducts->map(fn (Product $related) => $this->productData->summary($related)),
         ]);
+    }
+
+    /**
+     * Búsqueda (?search=) sobre los candidatos que ya pasaron el resto de los filtros de
+     * `$query` (categoría, activo). El filtrado se hace en PHP con BusquedaNormalizada
+     * (tildes, mayúsculas, "×", plurales, palabras en cualquier orden) y no con LIKE: así
+     * no depende de la collation ni de caracteres comodín, y el término del usuario nunca
+     * llega a una consulta SQL.
+     *
+     * @return array<int, int>|null  id => nivel de relevancia; null si no hay nada que buscar
+     */
+    private function rankingDeBusqueda(Request $request, $query): ?array
+    {
+        $termino = $request->query('search');
+
+        if (! is_string($termino) || BusquedaNormalizada::palabras($termino) === []) {
+            return null;
+        }
+
+        $candidatos = (clone $query)
+            ->setEagerLoads([])
+            ->select(['products.id', 'products.title', 'products.description', 'products.category_id'])
+            ->with('category')
+            ->get();
+
+        return BusquedaNormalizada::rankear($termino, $candidatos->map(fn (Product $item) => [
+            'id' => $item->id,
+            'title' => $item->title,
+            'description' => $item->description,
+            'categories' => $item->category ? [$item->category->name] : [],
+        ]));
+    }
+
+    /** Deja solo los ids que coinciden; sin ninguno, resultado vacío (un IN () vacío es SQL inválido). */
+    private function restringirPorBusqueda($query, ?array $ranking): void
+    {
+        if ($ranking === null) {
+            return;
+        }
+
+        if ($ranking === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->whereIn('products.id', array_keys($ranking));
+    }
+
+    /**
+     * ORDER BY por nivel de relevancia (0 título, 1 categoría, 2 descripción). Los ids salen
+     * de nuestro propio ranking y se castean a int antes de armar el SQL.
+     */
+    private function ordenarPorRelevancia($query, array $ranking): void
+    {
+        $idsPorNivel = [];
+        foreach ($ranking as $id => $nivel) {
+            $idsPorNivel[(int) $nivel][] = (int) $id;
+        }
+
+        if (count($idsPorNivel) < 2) {
+            return;
+        }
+
+        ksort($idsPorNivel);
+        $casos = '';
+        foreach ($idsPorNivel as $nivel => $ids) {
+            $casos .= ' WHEN products.id IN ('.implode(',', array_map('intval', $ids)).') THEN '.(int) $nivel;
+        }
+
+        $query->orderByRaw("CASE{$casos} ELSE 99 END");
     }
 }

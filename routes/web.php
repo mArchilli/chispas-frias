@@ -33,6 +33,32 @@ Route::get('/', function (\App\Support\ProductData $productData) {
         ->get()
         ->map(fn (\App\Models\Product $product) => $productData->detail($product));
 
+    // Imagen de fondo para cada acceso rápido de categoría de la landing ("Elegí el
+    // formato..." / accesos a Pirotecnia y Equipamiento): se usa la foto de un producto
+    // real ya cargado en esa categoría (o subcategoría, para los formatos de chispa fría),
+    // así no depende de banners nuevos que haya que subir a mano cada vez que cambia el catálogo.
+    $categoryShortcutImage = function (string $slug) {
+        $category = \App\Models\Category::where('slug', $slug)->first();
+        if (! $category) {
+            return null;
+        }
+
+        $categoryIds = array_merge([$category->id], $category->children()->pluck('id')->all());
+
+        $product = \App\Models\Product::active()
+            ->whereIn('category_id', $categoryIds)
+            ->with('images')
+            ->whereHas('images', fn ($q) => $q->where('type', '!=', 'video'))
+            ->inRandomOrder()
+            ->first();
+
+        return $product?->primaryImage()?->url;
+    };
+
+    $categoryShortcutSlugs = ['chispa-fria', '2x20', '3x30', '4x30', '5x1', 'pirotecnia', 'maquinaria'];
+    $categoryShortcutImages = collect($categoryShortcutSlugs)
+        ->mapWithKeys(fn (string $slug) => [$slug => $categoryShortcutImage($slug)]);
+
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
@@ -40,6 +66,7 @@ Route::get('/', function (\App\Support\ProductData $productData) {
         'phpVersion' => PHP_VERSION,
         'featuredProducts' => $featuredProducts,
         'offerProducts' => $offerProducts,
+        'categoryShortcutImages' => $categoryShortcutImages,
     ]);
 });
 
@@ -119,6 +146,12 @@ Route::middleware(['auth', 'verified', 'can:acceder-panel-admin', \App\Http\Midd
     // Products Management (solo admin, ver Gate 'gestionar-productos'; el
     // vendedor sólo ve precios, vía admin.prices.index más abajo)
     Route::middleware('can:gestionar-productos')->group(function () {
+        // OJO: las rutas GET con segmento fijo (products/algo) van ANTES del resource: si no, `products/{product}`
+        // (show) las captura primero y responde 404 al no encontrar un producto con ese "id".
+        Route::get('products/bulk-price-data', [AdminProductController::class, 'bulkPriceData'])
+            ->name('products.bulk-price-data');
+        Route::get('products/catalogo', [AdminProductController::class, 'catalogo'])
+            ->name('products.catalog');
         Route::resource('products', AdminProductController::class);
         Route::patch('products/{product}/toggle-status', [AdminProductController::class, 'toggleStatus'])
             ->name('products.toggle-status');
@@ -126,6 +159,15 @@ Route::middleware(['auth', 'verified', 'can:acceder-panel-admin', \App\Http\Midd
             ->name('products.toggle-featured');
         Route::patch('products/{product}/images/{image}/set-primary', [AdminProductController::class, 'setPrimaryImage'])
             ->name('products.set-primary-image');
+
+        // Aumento/baja de precios masivo (selección de productos + % o monto fijo).
+        // Mismo patrón que Chisperío (AumentoPreciosService/AumentoPreciosModal), portado
+        // a los nombres en inglés de este proyecto (price, product_price_tiers).
+        // (La ruta GET bulk-price-data se declara ANTES del resource, ver más arriba.)
+        Route::post('products/bulk-price-increase', [AdminProductController::class, 'aumentarPrecios'])
+            ->name('products.bulk-price-increase');
+        Route::post('products/bulk-price-decrease', [AdminProductController::class, 'bajarPrecios'])
+            ->name('products.bulk-price-decrease');
 
         // Product Offers Management
         Route::post('products/{product}/offers', [\App\Http\Controllers\Admin\ProductOfferController::class, 'store'])

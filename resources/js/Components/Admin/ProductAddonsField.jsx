@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
+import InputPesos from '@/Components/InputPesos';
 
 /**
  * Checklist de add-ons (catálogo global) asociados a un producto. `catalog` es la
@@ -84,12 +85,9 @@ export default function ProductAddonsField({ catalog = [], selected = [], onChan
                                     <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
                                         $
                                     </span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
+                                    <InputPesos
                                         value={entry.price_override ?? ''}
-                                        onChange={(e) => setOverride(addon.id, e.target.value)}
+                                        onChange={(valor) => setOverride(addon.id, valor)}
                                         placeholder="Base"
                                         className="block w-full rounded-lg border border-slate-300 py-1.5 pl-6 pr-2 text-sm transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/10"
                                     />

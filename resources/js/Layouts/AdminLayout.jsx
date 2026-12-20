@@ -45,7 +45,7 @@ export default function AdminLayout({ children, header = null }) {
             : [{ name: 'Precios', short: 'Precios', href: route('admin.prices.index', undefined, false), icon: IconCurrencyDollar }]),
         { name: 'Ofertas', short: 'Ofertas', href: route('admin.offers.index', undefined, false), icon: IconTag },
         { name: 'Códigos de descuento', short: 'Cupones', href: route('admin.discount-codes.index', undefined, false), icon: IconTicket },
-        { name: 'Órdenes', short: 'Órdenes', href: route('admin.orders.index', undefined, false), icon: IconClipboard },
+        { name: 'Pedidos', short: 'Pedidos', href: route('admin.orders.index', undefined, false), icon: IconClipboard },
         // Documentos (manuales/instructivos): visible para admin y vendedor, mismo
         // criterio que "Precios". El vendedor sólo ve los activos y no puede
         // gestionarlos (ver DocumentController + Gate 'gestionar-documentos').

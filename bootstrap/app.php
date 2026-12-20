@@ -28,5 +28,21 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['csp-report']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Content-Length del request > post_max_size del hosting (típico al subir un
+        // video pesado en un plan compartido con post_max_size/upload_max_filesize bajos):
+        // sin esto, Laravel igual la resuelve, pero renderizada como error genérico es
+        // fácil de confundir con un bug de la app. Acá se redirige con un mensaje que
+        // apunta a la causa real.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, \Illuminate\Http\Request $request) {
+            $mensaje = 'El archivo es demasiado pesado para este hosting (hay un límite de tamaño de subida configurado '
+                . 'en el servidor, más chico que el de la app). Probá con un archivo más liviano, o pedile a quien '
+                . 'administre el hosting que suba el límite de "post_max_size" / "upload_max_filesize" en el PHP del sitio.';
+
+            // withErrors() es lo que useForm() de Inertia ya sabe mostrar en cualquier
+            // formulario (mismo mecanismo que cualquier otro error de validación); el
+            // flash "error" queda además por si alguna pantalla lo escucha aparte.
+            return back()
+                ->withErrors(['images' => $mensaje])
+                ->with('error', $mensaje);
+        });
     })->create();

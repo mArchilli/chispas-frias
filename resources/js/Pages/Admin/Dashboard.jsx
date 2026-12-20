@@ -150,7 +150,7 @@ export default function Dashboard({ stats = {}, recentOrders }) {
             icon: IconTag,
         },
         {
-            name: 'Órdenes',
+            name: 'Pedidos',
             description: 'Pedidos realizados desde la tienda',
             href: route('admin.orders.index'),
             icon: IconClipboard,

@@ -15,6 +15,10 @@ function BagIcon() {
     return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Zm3 0V5a4 4 0 0 1 8 0v2" /></svg>;
 }
 
+function VideoIcon() {
+    return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z" /><rect x="2" y="6" width="14" height="12" rx="2" /></svg>;
+}
+
 export default function ProductCard({ product }) {
     const [variantId, setVariantId] = useState(null);
     const [adding, setAdding] = useState(false);
@@ -30,6 +34,9 @@ export default function ProductCard({ product }) {
     const needsColor = variants.length > 0 && !variant;
     const needsPersonalization = Boolean(variant?.is_custom_color);
     const pricing = calcularPrecio(product, 1, { varianteId: variant?.id });
+    // Alcanza con lo que ya viaja en product.images (cada imagen trae su `type`): no hace
+    // falta pedirle nada nuevo al backend para saber si el producto tiene video.
+    const hasVideo = (product.images || []).some((img) => img.type === 'video');
     const image = getPrimaryImageUrl(variant ? { images: galeriaDeVariante(product.images || [], variant.id) } : product);
     const href = route('products.show', {
         product: product.id,
@@ -83,6 +90,12 @@ export default function ProductCard({ product }) {
             <div className="catalog-card-content">
                 {product.category && <p className="catalog-card-category">{product.category.parent?.name || product.category.name}</p>}
                 <Link href={href} className="catalog-card-title-link"><h2 className="catalog-card-title">{product.title}</h2></Link>
+                {hasVideo && (
+                    <span className="catalog-card-video-badge">
+                        <VideoIcon />
+                        Con video
+                    </span>
+                )}
 
                 <div className="catalog-card-colors" aria-hidden={variants.length === 0 ? true : undefined}>
                     {variants.length > 0 && (

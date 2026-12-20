@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import toast from 'react-hot-toast';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { buildPreviewText } from '@/utils/discountCodes';
+import InputPesos from '@/Components/InputPesos';
 
 const inputClasses =
     'block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-graphite placeholder:text-gray-500 transition focus:border-ice-500 focus:outline-none focus:ring-2 focus:ring-ice-100';
@@ -131,13 +132,10 @@ export default function Create() {
                                     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
                                         $
                                     </span>
-                                    <input
+                                    <InputPesos
                                         id="min_purchase_amount"
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
                                         value={data.min_purchase_amount}
-                                        onChange={(e) => setData('min_purchase_amount', e.target.value)}
+                                        onChange={(valor) => setData('min_purchase_amount', valor)}
                                         disabled={processing}
                                         placeholder="Sin mínimo"
                                         className={`${inputClasses} pl-7`}

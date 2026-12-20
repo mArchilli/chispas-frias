@@ -293,13 +293,30 @@ export default function CartCheckout({ auth, cartItems, subtotal, total, discoun
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                                     </svg>
                                 </div>
-                                <h2 className="uppercase text-2xl font-bold text-navy-900 mb-1">¡Pedido listo!</h2>
+                                <h2 className="uppercase text-2xl font-bold text-navy-900 mb-1">¡Pedido guardado!</h2>
                                 {confirmedOrderId && (
                                     <p className="text-navy-900/50 font-medium mb-3">Pedido #{confirmedOrderId}</p>
                                 )}
-                                <p className="text-navy-900/70 mb-6">
-                                    Tu pedido fue procesado correctamente y abrimos WhatsApp en otra pestaña con el mensaje listo para enviar. Si no se abrió o cerraste esa ventana, tocá el botón de abajo para enviarlo.
+                                <p className="text-navy-900/70 mb-4">
+                                    Ya registramos tu pedido. Te abrimos WhatsApp en otra pestaña con el mensaje listo — pero{' '}
+                                    <strong className="text-navy-900">todavía falta un paso: tenés que enviarlo vos</strong>, apretando el botón de enviar adentro de WhatsApp. Si no lo enviás, el pedido queda guardado acá pero no nos llega el mensaje.
                                 </p>
+
+                                {/* Paso pendiente, remarcado: en desktop es donde más se pierde (si no
+                                    hay sesión iniciada en WhatsApp Web, cae en la pantalla de QR en vez
+                                    del chat, y es fácil pensarlo como "ya está" sin haber enviado nada). */}
+                                <div className="mb-6 flex items-start gap-3 rounded-2xl border border-storefront/30 bg-storefront/5 p-4 text-left">
+                                    <span className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-storefront text-xs font-bold text-white" aria-hidden="true">!</span>
+                                    {isMobileDevice() ? (
+                                        <p className="text-sm text-navy-900/80">
+                                            Se va a abrir la app de WhatsApp con el mensaje escrito. <strong>Apretá el botón de enviar (➤)</strong> para que nos llegue — todavía no se envió solo.
+                                        </p>
+                                    ) : (
+                                        <p className="text-sm text-navy-900/80">
+                                            Se va a abrir WhatsApp Web con el mensaje escrito. Si no tenés una sesión iniciada vas a ver un código QR para escanear con el celular; una vez adentro del chat, <strong>apretá el botón de enviar (➤)</strong> — el mensaje no se manda solo.
+                                        </p>
+                                    )}
+                                </div>
 
                                 {/* Resumen de los productos comprados */}
                                 <div className="mb-6 rounded-2xl border border-gray-200 bg-ice-50/60 p-4 text-left sm:p-5">

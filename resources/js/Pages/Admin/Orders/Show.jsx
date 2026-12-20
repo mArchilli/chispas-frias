@@ -278,7 +278,7 @@ export default function Show({ order, provinces }) {
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
                             <Link href={route('admin.orders.index')} className="hover:text-graphite/75">
-                                Órdenes
+                                Pedidos
                             </Link>
                         </p>
                         <h1 className="mt-1 text-xl font-semibold text-graphite sm:text-2xl">Pedido #{order.id}</h1>

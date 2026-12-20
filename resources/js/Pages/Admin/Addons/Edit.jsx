@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import toast from 'react-hot-toast';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { buildAddonPreviewText } from '@/utils/addons';
+import InputPesos from '@/Components/InputPesos';
 
 const inputClasses =
     'block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/10';
@@ -101,13 +102,10 @@ export default function Edit({ addon }) {
                                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
                                     $
                                 </span>
-                                <input
+                                <InputPesos
                                     id="price"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
                                     value={data.price}
-                                    onChange={(e) => setData('price', e.target.value)}
+                                    onChange={(valor) => setData('price', valor)}
                                     disabled={processing}
                                     className={`${inputClasses} pl-7`}
                                 />
